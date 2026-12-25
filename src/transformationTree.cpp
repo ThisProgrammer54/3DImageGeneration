@@ -29,6 +29,14 @@ bool TransformationTree::inside(IntersectPoint &a) {
   return node->inside(transPoint);
 }
 
+Vector4D TransformationTree::applyInverse(const Vector4D &in) const {
+  return this->inv * in;
+}
+Vector4D TransformationTree::applyTransform(const Vector4D &in) const {
+  return this->mat * in;
+};
+
+
 Translation::Translation(std::unique_ptr<Tree> node, Vector4D tranformation) {
   this->node = std::move(node);
 
@@ -44,13 +52,7 @@ void Translation::buildInverses() {
   this->inv << 1.0, 0.0, 0.0, -this->mat(0, 3), 0.0, 1.0, 0.0, -this->mat(1, 3),
       0.0, 0.0, 1.0, -this->mat(2, 3), 0.0, 0.0, 0.0, 1.0;
 }
-Vector4D Translation::applyInverse(const Vector4D in) const {
-  return this->inv * in;
-}
-Vector4D Translation::applyTransform(const Vector4D in) const {
-  return this->mat * in;
-};
-Vector4D Translation::applyNormalTransform(const Vector4D in) const {
+Vector4D Translation::applyNormalTransform(const Vector4D &in) const {
   return in;
 }
 
@@ -69,13 +71,7 @@ void Scaling::buildInverses() {
   this->inv << 1 / this->mat(0, 0), 0.0, 0.0, 0.0, 0.0, 1 / this->mat(1, 1),
       0.0, 0.0, 0.0, 0.0, 1 / this->mat(2, 2), 0.0, 0.0, 0.0, 0.0, 1.0;
 }
-Vector4D Scaling::applyInverse(const Vector4D in) const {
-  return this->inv * in;
-}
-Vector4D Scaling::applyTransform(const Vector4D in) const {
-  return this->mat * in;
-};
-Vector4D Scaling::applyNormalTransform(const Vector4D in) const {
+Vector4D Scaling::applyNormalTransform(const Vector4D &in) const {
   return this->applyInverse(in);
 }
 
@@ -91,31 +87,33 @@ void Rotation::buildMatrices(Vector4D in) {
   double y = in(1);
   double z = in(2);
 
-  this->matX << 1.0, 0.0, 0.0, 0.0, 0.0, cos(x), -sin(x), 0.0, 0.0, sin(x),
+  Matrix4D matX, matY, matZ;
+
+  matX << 1.0, 0.0, 0.0, 0.0, 0.0, cos(x), -sin(x), 0.0, 0.0, sin(x),
       cos(x), 0.0, 0.0, 0.0, 0.0, 1.0;
-  this->matY << cos(y), 0.0, sin(y), 0.0, 0.0, 1.0, 0.0, 0.0, -sin(y), 0.0,
+  matY << cos(y), 0.0, sin(y), 0.0, 0.0, 1.0, 0.0, 0.0, -sin(y), 0.0,
       cos(y), 0.0, 0.0, 0.0, 0.0, 1.0;
-  this->matZ << cos(z), -sin(z), 0.0, 0.0, sin(z), cos(z), 0.0, 0.0, 0.0, 0.0,
+  matZ << cos(z), -sin(z), 0.0, 0.0, sin(z), cos(z), 0.0, 0.0, 0.0, 0.0,
       1.0, 0.0, 0.0, 0.0, 0.0, 1.0;
+
+  this->mat = matX * matY * matZ;
 }
 void Rotation::buildInverses() {
   double x = -this->rotation(0);
   double y = -this->rotation(1);
   double z = -this->rotation(2);
 
-  this->invX << 1.0, 0.0, 0.0, 0.0, 0.0, cos(x), -sin(x), 0.0, 0.0, sin(x),
+  Matrix4D invX, invY, invZ;
+
+  invX << 1.0, 0.0, 0.0, 0.0, 0.0, cos(x), -sin(x), 0.0, 0.0, sin(x),
       cos(x), 0.0, 0.0, 0.0, 0.0, 1.0;
-  this->invY << cos(y), 0.0, sin(y), 0.0, 0.0, 1.0, 0.0, 0.0, -sin(y), 0.0,
+  invY << cos(y), 0.0, sin(y), 0.0, 0.0, 1.0, 0.0, 0.0, -sin(y), 0.0,
       cos(y), 0.0, 0.0, 0.0, 0.0, 1.0;
-  this->invZ << cos(z), -sin(z), 0.0, 0.0, sin(z), cos(z), 0.0, 0.0, 0.0, 0.0,
+  invZ << cos(z), -sin(z), 0.0, 0.0, sin(z), cos(z), 0.0, 0.0, 0.0, 0.0,
       1.0, 0.0, 0.0, 0.0, 0.0, 1.0;
+
+  this->inv = invZ * invY * invX;
 }
-Vector4D Rotation::applyTransform(const Vector4D in) const {
-  return this->matX * this->matY * this->matZ * in;
-}
-Vector4D Rotation::applyInverse(const Vector4D in) const {
-  return this->invZ * this->invY * this->invX * in;
-}
-Vector4D Rotation::applyNormalTransform(const Vector4D in) const {
+Vector4D Rotation::applyNormalTransform(const Vector4D &in) const {
   return this->applyTransform(in);
 }

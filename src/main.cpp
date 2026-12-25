@@ -31,7 +31,7 @@ int main() {
 
   Render render(screen.width * screen.dpi, screen.height * screen.dpi);
   render.render(screen);
-  // render.show();
+  render.show();
   render.write("img/result.png");
   return 0;
 }

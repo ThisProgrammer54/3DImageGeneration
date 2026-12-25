@@ -1,5 +1,6 @@
 #include "helper.hpp"
 #include <memory>
+#include <opencv2/core/mat.hpp>
 #include <vector>
 
 #pragma once
@@ -43,11 +44,15 @@ public:
 };
 
 class TransformationTree : public Tree {
+  protected:
+  Matrix4D mat; 
+  Matrix4D inv;
+
   virtual void buildMatrices(const Vector4D in) = 0;
   virtual void buildInverses() = 0;
-  virtual Vector4D applyInverse(const Vector4D in) const = 0;
-  virtual Vector4D applyTransform(const Vector4D in) const = 0;
-  virtual Vector4D applyNormalTransform(const Vector4D in) const = 0;
+  Vector4D applyInverse(const Vector4D &in) const;
+  Vector4D applyTransform(const Vector4D &in) const;
+  virtual Vector4D applyNormalTransform(const Vector4D &in) const = 0;
 
 public:
   std::unique_ptr<Tree> node;
@@ -59,33 +64,21 @@ public:
 
 class Translation : public TransformationTree {
 protected:
-  Matrix4D mat;
-  Matrix4D inv;
   void buildMatrices(const Vector4D in) override;
   void buildInverses() override;
-  Vector4D applyInverse(const Vector4D in) const override;
-  Vector4D applyTransform(const Vector4D in) const override;
-  Vector4D applyNormalTransform(const Vector4D in) const override;
+  Vector4D applyNormalTransform(const Vector4D &in) const override;
 
 public:
   Translation(std::unique_ptr<Tree> node, Vector4D tranformation);
 };
 class Rotation : public TransformationTree {
 protected:
-  Matrix4D matX;
-  Matrix4D matY;
-  Matrix4D matZ;
 
-  Matrix4D invX;
-  Matrix4D invY;
-  Matrix4D invZ;
 
   Vector4D rotation;
   void buildMatrices(const Vector4D in) override;
   void buildInverses() override;
-  Vector4D applyInverse(const Vector4D in) const override;
-  Vector4D applyTransform(const Vector4D in) const override;
-  Vector4D applyNormalTransform(const Vector4D in) const override;
+  Vector4D applyNormalTransform(const Vector4D &in) const override;
 
 public:
   Rotation(std::unique_ptr<Tree> node, Vector4D tranformation);
@@ -93,13 +86,9 @@ public:
 class Scaling : public TransformationTree {
 
 protected:
-  Matrix4D mat;
-  Matrix4D inv;
   void buildMatrices(const Vector4D in) override;
   void buildInverses() override;
-  Vector4D applyInverse(const Vector4D in) const override;
-  Vector4D applyTransform(const Vector4D in) const override;
-  Vector4D applyNormalTransform(const Vector4D in) const override;
+  Vector4D applyNormalTransform(const Vector4D &in) const override;
 
 public:
   Scaling(std::unique_ptr<Tree> node, Vector4D tranformation);
