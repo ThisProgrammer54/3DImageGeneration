@@ -45,7 +45,7 @@ compile_commands.json
 .DS_Store
 
 */*/output
-*/build
+build/
 
 
 
